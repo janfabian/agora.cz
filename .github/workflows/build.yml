@@ -1,0 +1,47 @@
+name: EAS Build (on-demand)
+
+# Ruční spuštění — Actions → "EAS Build (on-demand)" → Run workflow.
+# Šetří free EAS kvótu: build se pustí, jen když ho reálně chceš.
+#   profile=preview  → APK proti DEV Supabase (testování na telefonu)
+#   profile=production → AAB proti PROD Supabase (release do Google Play)
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'EAS build profile'
+        type: choice
+        default: preview
+        options:
+          - preview
+          - production
+      platform:
+        description: 'Platforma'
+        type: choice
+        default: android
+        options:
+          - android
+          - ios
+          - all
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Trigger EAS build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli@latest build \
+            --platform ${{ inputs.platform }} \
+            --profile ${{ inputs.profile }} \
+            --non-interactive --no-wait

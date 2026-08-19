@@ -68,6 +68,23 @@ Chybové stavy: rozmazaná/tmavá fotka → klient vyzve k novému snímku; AI n
 jistota / ne-stavební → `low_confidence` stav („uprav ručně nebo přifoť", nikdy
 nefabrikovat); timeout/chyba → retry + ruční fallback.
 
+## Prostředí (dev / prod)
+Git flow: **`dev`** = default branch (vývoj), **`main`** = produkce.
+- **CI (testy):** GitHub Actions `ci.yml` — typecheck + jest na push do `dev` i
+  `main` a na PR. Zdarma (veřejné repo).
+- **Buildy:** `build.yml` — **on-demand** (Actions → Run workflow, vybereš profil).
+  Ne auto na každý push (šetří free EAS kvótu). `preview`=APK/dev, `production`=AAB/prod.
+- **Supabase:** dva projekty (EU/Frankfurt).
+  - **prod** ref `wzkjejkfayqedaxczekg` — EAS env `production`
+  - **dev**  ref `nzhnpzpjwtjimpirfmud` — EAS env `preview` + lokální `.env`
+  - Schéma se pouští nejdřív na dev (`supabase link` na dev ref → `db push`), pak prod.
+- **SMTP:** oba projekty sdílí **jeden Brevo relay**; odesílatel prod „Agora", dev
+  „Agora DEV". OTP 6-místný kód na obou.
+- **EAS env proměnné:** `preview`→dev creds, `production`→prod creds (client-public
+  anon key, chráněný RLS). `EXPO_TOKEN` je GH secret pro build workflow.
+- `.env` (gitignored) drží oboje: `SUPABASE_DEV_*` / `SUPABASE_PROD_*`; `EXPO_PUBLIC_*`
+  míří na **dev** (lokální vývoj běží proti dev).
+
 ## Testing
 - **Framework:** Jest + React Native Testing Library (komponenty/logika),
   `Deno.test` na Supabase Edge Functions.
