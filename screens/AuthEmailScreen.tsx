@@ -3,13 +3,38 @@ import { Text, View, TextInput, StyleSheet } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen, MonoLabel, PrimaryButton } from '../components/ui';
 import { colors, fonts } from '../lib/theme';
+import { supabase } from '../lib/supabase';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthEmail'>;
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // 1a — Auth e-mail. Jeden vstup, žádné rozptýlení. Registrace hned (viz CLAUDE.md).
 export default function AuthEmailScreen({ navigation }: Props) {
   const [email, setEmail] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function sendCode() {
+    const value = email.trim();
+    if (!EMAIL_RE.test(value)) {
+      setError('Zadejte platný e-mail.');
+      return;
+    }
+    setError(null);
+    setSending(true);
+    const { error: err } = await supabase.auth.signInWithOtp({
+      email: value,
+      options: { shouldCreateUser: true },
+    });
+    setSending(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    navigation.navigate('AuthOtp', { email: value });
+  }
 
   return (
     <Screen style={styles.root}>
@@ -38,10 +63,8 @@ export default function AuthEmailScreen({ navigation }: Props) {
       </View>
 
       <View style={{ flex: 1 }} />
-      <PrimaryButton
-        label="Poslat kód"
-        onPress={() => navigation.navigate('AuthOtp', { email: email || 'jan.novak@email.cz' })}
-      />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <PrimaryButton label={sending ? 'Posílám…' : 'Poslat kód'} onPress={sending ? undefined : sendCode} />
       <Text style={styles.terms}>Pokračováním souhlasíte s podmínkami.</Text>
     </Screen>
   );
@@ -82,5 +105,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 12.5,
     color: colors.faint,
+  },
+  error: {
+    marginBottom: 12,
+    fontFamily: fonts.sansMed,
+    fontSize: 13.5,
+    color: colors.accent,
   },
 });

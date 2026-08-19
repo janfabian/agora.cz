@@ -3,23 +3,44 @@ import { Text, View, TextInput, Pressable, StyleSheet } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen, MonoLabel } from '../components/ui';
 import { colors, fonts } from '../lib/theme';
+import { supabase } from '../lib/supabase';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthOtp'>;
 
 const LEN = 6;
 
-// 1b — OTP kód. Šest políček, poslední aktivní. Po vyplnění → Moje poptávky.
+// 1b — OTP kód. Šest políček. Po vyplnění ověří přes Supabase; úspěch = session
+// listener v AuthProvider přepne na přihlášený stack (žádná ruční navigace).
 export default function AuthOtpScreen({ navigation, route }: Props) {
   const [code, setCode] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<TextInput>(null);
 
   function onChange(next: string) {
+    if (verifying) return;
     const digits = next.replace(/\D/g, '').slice(0, LEN);
     setCode(digits);
+    setError(null);
     if (digits.length === LEN) {
-      navigation.reset({ index: 0, routes: [{ name: 'MyRequests' }] });
+      void verify(digits);
     }
+  }
+
+  async function verify(token: string) {
+    setVerifying(true);
+    const { error: err } = await supabase.auth.verifyOtp({
+      email: route.params.email,
+      token,
+      type: 'email',
+    });
+    setVerifying(false);
+    if (err) {
+      setError('Kód nesedí nebo vypršel. Zkuste to znovu.');
+      setCode('');
+    }
+    // úspěch: onAuthStateChange přepne stack automaticky
   }
 
   return (
@@ -53,7 +74,10 @@ export default function AuthOtpScreen({ navigation, route }: Props) {
         })}
       </Pressable>
 
-      <Text style={styles.resend}>Poslat znovu za 0:42</Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Text style={styles.resend}>
+        {verifying ? 'Ověřuji…' : 'Poslat znovu za 0:42'}
+      </Text>
 
       <TextInput
         ref={inputRef}
@@ -100,6 +124,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 13,
     color: colors.faint,
+  },
+  error: {
+    marginTop: 20,
+    fontFamily: fonts.sansMed,
+    fontSize: 13.5,
+    color: colors.accent,
   },
   hiddenInput: { position: 'absolute', opacity: 0, height: 1, width: 1 },
 });

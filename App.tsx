@@ -18,6 +18,7 @@ import {
 } from '@expo-google-fonts/ibm-plex-mono';
 
 import { colors } from './lib/theme';
+import { AuthProvider, useAuth } from './lib/auth';
 import type { RootStackParamList } from './navigation/types';
 import AuthEmailScreen from './screens/AuthEmailScreen';
 import AuthOtpScreen from './screens/AuthOtpScreen';
@@ -28,6 +29,35 @@ import SpecScreen from './screens/SpecScreen';
 import MyRequestsScreen from './screens/MyRequestsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+function RootNavigator() {
+  const { session, loading } = useAuth();
+
+  if (loading) {
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  }
+
+  return (
+    <Stack.Navigator
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
+    >
+      {session ? (
+        <>
+          <Stack.Screen name="MyRequests" component={MyRequestsScreen} />
+          <Stack.Screen name="Capture" component={CaptureScreen} />
+          <Stack.Screen name="Analyzing" component={AnalyzingScreen} />
+          <Stack.Screen name="Spec" component={SpecScreen} />
+          <Stack.Screen name="CaptureError" component={CaptureErrorScreen} />
+        </>
+      ) : (
+        <>
+          <Stack.Screen name="AuthEmail" component={AuthEmailScreen} />
+          <Stack.Screen name="AuthOtp" component={AuthOtpScreen} />
+        </>
+      )}
+    </Stack.Navigator>
+  );
+}
 
 export default function App() {
   const [loaded] = useFonts({
@@ -47,20 +77,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <NavigationContainer>
-        <Stack.Navigator
-          initialRouteName="AuthEmail"
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
-        >
-          <Stack.Screen name="AuthEmail" component={AuthEmailScreen} />
-          <Stack.Screen name="AuthOtp" component={AuthOtpScreen} />
-          <Stack.Screen name="MyRequests" component={MyRequestsScreen} />
-          <Stack.Screen name="Capture" component={CaptureScreen} />
-          <Stack.Screen name="Analyzing" component={AnalyzingScreen} />
-          <Stack.Screen name="Spec" component={SpecScreen} />
-          <Stack.Screen name="CaptureError" component={CaptureErrorScreen} />
-        </Stack.Navigator>
-      </NavigationContainer>
+      <AuthProvider>
+        <NavigationContainer>
+          <RootNavigator />
+        </NavigationContainer>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }
