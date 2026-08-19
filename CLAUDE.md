@@ -33,15 +33,52 @@ Distribuce poptávek zpočátku ručně/e-mailem pár řemeslníkům.
 - **AI vision je placené od 1. volání.** Free tier platí jen pro backend a mapy,
   ne pro vision. Drž jednotkový náklad nízko: komprese fotky client-side, levnější
   model, cache, denní limity. Cíl < ~3 Kč / poptávka (potvrdit v eng-review).
-- **GDPR:** fotky nemovitostí + geolokace = osobní údaje. EU region, souhlas,
-  mazání na vyžádání, geolokace jen v nutné přesnosti.
+- **Registrace hned** (e-mail/OTP) před prvním použitím — anonymní auth zamítnut
+  (kvůli rate-limitu a orphan datům). Limit na `user_id` + globální serverový
+  cost ceiling (kill switch) v Edge Function.
+- **GDPR:** fotky nemovitostí = osobní údaje. Supabase EU. **Anthropic = US
+  subprocesor** → DPA + záruky přenosu + právní základ souhlasu, invalidace
+  cache při mazání. **In-app self-serve mazání účtu** (Apple 5.1.1v) povinné.
+  Žádná geolokace v MVP.
+
+## Architektura MVP (zamčeno v /plan-eng-review 2026-08-19)
+
+Datový tok (async):
+```
+klient: foto → komprese (~1024px, q0.7) → upload do Storage
+      → Edge Function založí job (status=pending), vrátí id
+      → background zpracování volá claude-sonnet-5 (strukturovaný výstup)
+      → zápis ai_spec, status=done → klient dostane přes Supabase Realtime
+      → uživatel edituje (edited_spec) → uloží
+```
+Schéma `job_requests` (RLS: uživatel vidí jen svoje):
+```
+id uuid pk | user_id uuid → auth.users | photos text[] (storage cesty)
+ai_spec jsonb (typ, rozsah[], materiál[], otázky[]) | edited_spec jsonb
+status text (pending|processing|done|error|draft|submitted) | created_at timestamptz
+```
+`ai_spec` se NIKDY nepřepisuje (drží se pro měření kvality); editace jde do `edited_spec`.
+
+Chybové stavy: rozmazaná/tmavá fotka → klient vyzve k novému snímku; AI nízká
+jistota / ne-stavební → `low_confidence` stav („uprav ručně nebo přifoť", nikdy
+nefabrikovat); timeout/chyba → retry + ruční fallback.
+
+## Testing
+- **Framework:** Jest + React Native Testing Library (komponenty/logika),
+  `Deno.test` na Supabase Edge Functions.
+- **Příkaz:** `npm test` (nastaví se v T9).
+- **Eval sada:** 10-15 reálných stavebních fotek + rubrika „použitelný spec";
+  spouštět při každé změně promptu/modelu. Záchranná síť kvality (build NEMÁ
+  quality-spike gate — vědomě přijaté riziko).
 
 ## Tech stack
 - **Client:** React Native + Expo (SDK 57), TypeScript. Před psaním kódu čti
   verzované Expo docs (viz AGENTS.md).
-- **Backend / mapa / AI model:** build-blocking rozhodnutí, řeší se v
-  `/plan-eng-review`. Návrhy z design docu: Supabase (Postgres+Auth+Storage+
-  PostGIS) v EU, MapLibre + OSM tiles (kvůli nákladům), AI vision přes serverless.
+- **Backend:** Supabase (EU/Frankfurt) — Postgres + Auth + Storage + Edge
+  Functions. **Bez PostGIS/mapy v MVP.**
+- **AI vision:** `claude-sonnet-5`, volaný z Edge Function (klíč JEN v secretu
+  funkce), strukturovaný výstup přes `output_config.format`, **async job pattern**
+  (upload → enqueue → Supabase Realtime), ne synchronní volání.
 - **Push:** Expo push notifications.
 - **Distribuce:** App Store + Google Play. Pozor na review risk — MVP musí
   fungovat jako soběstačný single-user nástroj, ne jako prázdné tržiště.
