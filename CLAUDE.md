@@ -36,6 +36,11 @@ Distribuce poptávek zpočátku ručně/e-mailem pár řemeslníkům.
 - **Registrace hned** (e-mail/OTP) před prvním použitím — anonymní auth zamítnut
   (kvůli rate-limitu a orphan datům). Limit na `user_id` + globální serverový
   cost ceiling (kill switch) v Edge Function.
+- **Auth e-mail:** Supabase custom SMTP přes **Brevo** (EU, free 300/den).
+  OTP šablona nese 6-místný kód (`{{ .Token }}`), `otp_length=6`. Odesílatel
+  `mail@janfabian.cz` / „Agora". Klíče v `.env` (gitignored): `BREVO_TOKEN`
+  (v3 API), `BREVO_SMTP_TOKEN` (SMTP key = heslo), login `b60ace001@smtp-brevo.com`.
+  Supabase projekt ref `wzkjejkfayqedaxczekg` (EU/Frankfurt).
 - **GDPR:** fotky nemovitostí = osobní údaje. Supabase EU. **Anthropic = US
   subprocesor** → DPA + záruky přenosu + právní základ souhlasu, invalidace
   cache při mazání. **In-app self-serve mazání účtu** (Apple 5.1.1v) povinné.
