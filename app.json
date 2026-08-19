@@ -25,6 +25,12 @@
     },
     "plugins": [
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5fe6fc87-16d9-4532-8edb-988ba60d48d6"
+      }
+    },
+    "owner": "janfabian-team"
   }
 }
