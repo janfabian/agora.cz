@@ -101,6 +101,19 @@ klient dostane přes **Realtime** (`job_requests` v publikaci + `replica identit
 - Nefabrikace: `low_confidence` (nejistota/ne-stavební/prázdné jádro) → uložit co
   jde s `confidence='low'`, klient nabídne ruční doplnění.
 
+### Náklad / prompt (změřeno naostro 2026-08-20)
+- `effort='low'` (env `ANTHROPIC_EFFORT`) → **0 thinking tokenů**, mechanická
+  extrakce. Změřeno: vstup ~2800 + výstup ~350 tok → **~0,2–0,3 Kč/poptávku**
+  (10× pod cílem 3 Kč). Ověřeno, že forced tool + `output_config.effort` +
+  sonnet-5 + obrázek API akceptuje (stop_reason=tool_use).
+- Doménový prompt v `spec.ts` (stavební slovník, brevita) — kvalita zadání.
+- **Caching odloženo:** prefix (system+tools) ~1200 tok by šlo cachovat, ale
+  provoz je sporadický → cache TTL (5 min/1 h) překročen mezi voláními, nízký
+  hit rate. Má smysl až při objemu.
+- **Další ladění až s eval sadou (T10), měřit ne hádat:** velikost fotky
+  (768 vs 1024px, ~40 % vstupu), Haiku 4.5 vs Sonnet 5 (3× levnější, env
+  `ANTHROPIC_MODEL`). Batch API nevhodné (async 24 h vs UX 10–30 s).
+
 ## Testing
 - **Framework:** Jest + React Native Testing Library (komponenty/logika),
   `Deno.test` na Supabase Edge Functions.

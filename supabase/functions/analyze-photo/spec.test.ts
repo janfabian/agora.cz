@@ -25,6 +25,7 @@ Deno.test('buildRequest — vynucuje strict tool a nese obrázek', () => {
   const r = buildRequest('BASE64DATA', 'image/jpeg', 'claude-sonnet-5');
   assertEquals(r.model, 'claude-sonnet-5');
   assertEquals(r.tool_choice, { type: 'tool', name: 'submit_spec' });
+  assertEquals(r.output_config, { effort: 'low' });
   assertEquals(r.tools[0], SPEC_TOOL);
   const content = (r.messages[0] as { content: unknown[] }).content;
   const img = content[0] as { type: string; source: { data: string; media_type: string } };

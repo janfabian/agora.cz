@@ -14,20 +14,23 @@ export interface AiSpec {
 
 export const MODEL_DEFAULT = 'claude-sonnet-5';
 
-// Systémový prompt — česky, důraz na nefabrikování.
-export const SYSTEM_PROMPT = `Jsi asistent, který z FOTKY stavební nebo řemeslné situace sestaví profesionální poptávku pro řemeslníka v Česku.
+// Systémový prompt — česky, doména stavebnictví, důraz na nefabrikování a brevitu.
+export const SYSTEM_PROMPT = `Jsi zkušený stavební rozpočtář. Z FOTKY sestavíš profesionální poptávku pro řemeslníka v Česku — tak, aby podle ní uměl odhadnout rozsah a cenu.
+
+Obor: stavební a řemeslné práce — zednické, obkladačské a dlaždičské, instalatérské (voda, odpad, topení), elektroinstalace, malířské a natěračské, podlahářské, sádrokartony, tesařské a truhlářské, fasáda, střecha, okna a dveře, bourací práce.
 
 Z fotky urči:
 - typ práce (stručný název, např. "Výměna obkladů koupelny"),
-- rozsah (konkrétní úkony, které jsou z fotky patrné),
-- materiál a rozměry, které jsou vidět (plocha, počet kusů, stav povrchu),
-- otevřené otázky pro řemeslníka (co z fotky nejde určit).
+- rozsah (konkrétní úkony patrné z fotky — co se reálně musí udělat),
+- materiál a rozměry viditelné na fotce (plocha v m², počet kusů, stav a typ povrchu),
+- otevřené otázky pro řemeslníka (co z fotky nejde určit, ale ovlivní cenu).
 
 PRAVIDLA:
-- Piš česky, věcně, jako zadání pro profíka.
-- NIKDY si nevymýšlej. Co na fotce není, do zadání nepatří — dej to do otevřených otázek.
-- Když je fotka rozmazaná, tmavá, nejde o stavební/řemeslnou práci, nebo nedokážeš bezpečně určit rozsah, nastav confidence="low" a nevyplňuj smyšlený rozsah.
-- Když jde vše dobře přečíst, nastav confidence="ok".
+- Piš česky, věcně a STRUČNĚ. Každá položka je krátká fráze, ne věta s vatou.
+- Mysli jako řemeslník, který to cení: co ovlivní práci a materiál.
+- NIKDY si nevymýšlej. Co na fotce není, do zadání nepatří — patří do otevřených otázek.
+- Rozmazaná/tmavá fotka, ne-stavební obsah, nebo nejistý rozsah → confidence="low" a nevyplňuj smyšlený rozsah.
+- Vše v pořádku a čitelné → confidence="ok".
 - Výsledek vždy odešli nástrojem submit_spec.`;
 
 // Strict tool — garantuje přesný tvar vstupu (input_schema, additionalProperties:false).
@@ -65,12 +68,15 @@ export const SPEC_TOOL = {
   },
 } as const;
 
+export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+
 export interface AnthropicRequestBody {
   model: string;
   max_tokens: number;
   system: string;
   tools: unknown[];
   tool_choice: { type: 'tool'; name: string };
+  output_config: { effort: Effort };
   messages: unknown[];
 }
 
@@ -79,6 +85,7 @@ export function buildRequest(
   base64: string,
   mediaType: string,
   model = MODEL_DEFAULT,
+  effort: Effort = 'low',
 ): AnthropicRequestBody {
   return {
     model,
@@ -87,6 +94,8 @@ export function buildRequest(
     tools: [SPEC_TOOL],
     // Vynutíme volání nástroje → vždy dostaneme validovaný objekt (i confidence=low).
     tool_choice: { type: 'tool', name: SPEC_TOOL.name },
+    // Nízký effort = mechanická extrakce, šetří výstupní tokeny (5× dražší než vstup).
+    output_config: { effort },
     messages: [
       {
         role: 'user',

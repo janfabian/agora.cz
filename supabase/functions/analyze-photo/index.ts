@@ -18,6 +18,7 @@ import {
   coerceLowSpec,
   MODEL_DEFAULT,
   type AiSpec,
+  type Effort,
 } from './spec.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -25,6 +26,7 @@ const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
 const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? MODEL_DEFAULT;
+const EFFORT = (Deno.env.get('ANTHROPIC_EFFORT') ?? 'low') as Effort;
 const DAILY_CAP_PER_USER = Number(Deno.env.get('DAILY_CAP_PER_USER') ?? '10');
 const DAILY_CAP_GLOBAL = Number(Deno.env.get('DAILY_CAP_GLOBAL') ?? '500');
 const KILL_SWITCH = (Deno.env.get('KILL_SWITCH') ?? 'off').toLowerCase() === 'on';
@@ -133,7 +135,7 @@ async function processJob(admin: Admin, jobId: string, photoPath: string): Promi
         'x-api-key': ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify(buildRequest(base64, mediaTypeFromPath(photoPath), MODEL)),
+      body: JSON.stringify(buildRequest(base64, mediaTypeFromPath(photoPath), MODEL, EFFORT)),
     });
     if (!resp.ok) {
       const detail = await resp.text();
