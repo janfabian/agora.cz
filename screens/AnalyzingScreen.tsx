@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View, Animated, Easing, StyleSheet } from 'react-native';
+import { Text, View, Image, Animated, Easing, StyleSheet } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen, MonoLabel, PrimaryButton, GhostButton, PhotoPlaceholder } from '../components/ui';
 import { colors, fonts } from '../lib/theme';
@@ -10,7 +10,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Analyzing'>;
 
 // 1e — async čekání. Sleduje job přes Realtime; done → Spec, error → chybový stav.
 export default function AnalyzingScreen({ navigation, route }: Props) {
-  const { jobId } = route.params;
+  const { jobId, photoUri } = route.params;
   const [error, setError] = useState<string | null>(null);
   const bar = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0.35)).current;
@@ -29,8 +29,8 @@ export default function AnalyzingScreen({ navigation, route }: Props) {
     loopPulse.start();
 
     const unsubscribe = subscribeToJob(jobId, {
-      onDone: (spec, lowConfidence) => {
-        navigation.replace('Spec', { jobId, spec, lowConfidence });
+      onDone: (spec, lowConfidence, photoPath) => {
+        navigation.replace('Spec', { jobId, spec, lowConfidence, photo: photoPath });
       },
       onError: (message) => setError(message),
     });
@@ -61,7 +61,11 @@ export default function AnalyzingScreen({ navigation, route }: Props) {
   return (
     <Screen style={styles.root}>
       <View style={styles.photoRow}>
-        <PhotoPlaceholder style={styles.thumb} />
+        {photoUri ? (
+          <Image source={{ uri: photoUri }} style={styles.thumb} resizeMode="cover" />
+        ) : (
+          <PhotoPlaceholder style={styles.thumb} />
+        )}
         <MonoLabel color={colors.faint}>ANALYZUJI FOTKU</MonoLabel>
       </View>
 

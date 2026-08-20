@@ -68,8 +68,18 @@ export async function getJob(jobId: string): Promise<JobRequest | null> {
   return (data as JobRequest) ?? null;
 }
 
+/**
+ * Podepsaný (dočasný) odkaz na fotku v privátním bucketu — pro <Image>.
+ * Vrátí null, když se nepodaří (klient pak ukáže placeholder).
+ */
+export async function getPhotoUrl(path: string, expiresIn = 3600): Promise<string | null> {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, expiresIn);
+  if (error || !data) return null;
+  return data.signedUrl;
+}
+
 type JobHandlers = {
-  onDone: (spec: AiSpec, lowConfidence: boolean) => void;
+  onDone: (spec: AiSpec, lowConfidence: boolean, photoPath?: string) => void;
   onError: (message: string) => void;
 };
 
@@ -91,7 +101,8 @@ export function subscribeToJob(jobId: string, handlers: JobHandlers): () => void
     if (!row) return;
     if (row.status === 'done' && row.ai_spec) {
       const spec = row.ai_spec;
-      finish(() => handlers.onDone(spec, spec.confidence === 'low'));
+      const photoPath = row.photos?.[0];
+      finish(() => handlers.onDone(spec, spec.confidence === 'low', photoPath));
     } else if (row.status === 'error') {
       finish(() => handlers.onError('Zadání se nepodařilo sestavit. Zkuste přifotit znovu.'));
     }

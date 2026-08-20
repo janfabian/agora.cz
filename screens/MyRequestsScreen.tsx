@@ -3,7 +3,8 @@ import { Text, View, ScrollView, Pressable, StyleSheet, ActivityIndicator } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MonoLabel, PrimaryButton, PhotoPlaceholder } from '../components/ui';
+import { MonoLabel, PrimaryButton } from '../components/ui';
+import { JobPhoto } from '../components/JobPhoto';
 import { colors, fonts, layout } from '../lib/theme';
 import { listMyJobs } from '../lib/jobs';
 import type { JobRequest, AiSpec } from '../lib/types';
@@ -76,7 +77,12 @@ export default function MyRequestsScreen({ navigation }: Props) {
     }
     const spec = specOf(job);
     if (spec) {
-      navigation.navigate('Spec', { jobId: job.id, spec, lowConfidence: spec.confidence === 'low' });
+      navigation.navigate('Spec', {
+        jobId: job.id,
+        spec,
+        lowConfidence: spec.confidence === 'low',
+        photo: job.photos?.[0],
+      });
     }
   }
 
@@ -138,7 +144,7 @@ export default function MyRequestsScreen({ navigation }: Props) {
           const meta = metaOf(job);
           return (
             <Pressable key={job.id} style={styles.row} onPress={() => open(job)}>
-              <PhotoPlaceholder style={styles.thumb} />
+              <JobPhoto path={job.photos?.[0]} style={styles.thumb} />
               <View style={styles.rowBody}>
                 <Text style={styles.rowTitle} numberOfLines={2}>{titleOf(job)}</Text>
                 <MonoLabel color={meta.accent ? colors.accent : colors.faint} style={styles.rowMeta}>

@@ -31,7 +31,7 @@ export default function CaptureScreen({ navigation }: Props) {
     setError(null);
     try {
       const jobId = await createJob(photo.base64);
-      navigation.navigate('Analyzing', { jobId });
+      navigation.navigate('Analyzing', { jobId, photoUri: photo.uri });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Poptávku se nepodařilo vytvořit.');
     } finally {

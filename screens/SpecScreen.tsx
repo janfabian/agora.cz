@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Text, View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MonoLabel, PrimaryButton, PhotoPlaceholder, SpecRow } from '../components/ui';
+import { MonoLabel, PrimaryButton, SpecRow } from '../components/ui';
+import { JobPhoto } from '../components/JobPhoto';
 import { colors, fonts, layout } from '../lib/theme';
 import { saveSpec } from '../lib/jobs';
 import type { RootStackParamList } from '../navigation/types';
@@ -12,7 +13,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Spec'>;
 // 1g/1h — výsledek AI. Editovatelné zadání; při nízké jistotě jasně odlišit
 // „AI si nebyla jistá" a doplňovaná místa. Nikdy nepředstírat hotový fakt.
 export default function SpecScreen({ navigation, route }: Props) {
-  const { jobId, spec, lowConfidence } = route.params;
+  const { jobId, spec, lowConfidence, photo } = route.params;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +54,7 @@ export default function SpecScreen({ navigation, route }: Props) {
           </View>
         ) : (
           <View style={styles.photoRow}>
-            <PhotoPlaceholder style={styles.thumb} />
+            <JobPhoto path={photo} style={styles.thumb} />
             <MonoLabel>1 FOTKA</MonoLabel>
           </View>
         )}
