@@ -6,4 +6,6 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   // Jen soubory *.test.ts(x) / __tests__ — ať lib/spec.ts (doména) není bráno jako test.
   testMatch: ['**/__tests__/**/*.test.[jt]s?(x)', '**/*.test.[jt]s?(x)'],
+  // supabase/functions běží na Deno (jsr:/npm: importy, Deno.*) — testuje se `deno test`.
+  testPathIgnorePatterns: ['/node_modules/', '/supabase/'],
 };

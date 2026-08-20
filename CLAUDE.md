@@ -85,10 +85,26 @@ Git flow: **`dev`** = default branch (vývoj), **`main`** = produkce.
 - `.env` (gitignored) drží oboje: `SUPABASE_DEV_*` / `SUPABASE_PROD_*`; `EXPO_PUBLIC_*`
   míří na **dev** (lokální vývoj běží proti dev).
 
+## Edge Function `analyze-photo` (T2)
+Async job pattern: klient nahraje fotku do Storage (`job-photos/{user_id}/…`) →
+zavolá funkci → auth + rate-limit + kill switch → založí job (`processing`),
+vrátí `{ id }` (202) → `EdgeRuntime.waitUntil` stáhne fotku, zavolá
+`claude-sonnet-5` (**strict tool** `submit_spec`, garantovaný tvar) → zapíše
+`ai_spec` + `status=done` (low → confidence='low', chyba → `status=error`) →
+klient dostane přes **Realtime** (`job_requests` v publikaci + `replica identity full`).
+- Čistá logika (schéma, prompt, parsování) v `spec.ts`, testy `spec.test.ts`
+  (`deno test supabase/functions/`, běží i v CI).
+- **Secrety funkce** (per-projekt, `supabase secrets set`): `ANTHROPIC_API_KEY`
+  (JEN zde, nikdy v klientu — **zatím nenastaveno, nutno doplnit**),
+  `DAILY_CAP_PER_USER=10`, `DAILY_CAP_GLOBAL=500`, `KILL_SWITCH=off`.
+  `SUPABASE_URL/SERVICE_ROLE_KEY/ANON_KEY` injektuje Supabase.
+- Nefabrikace: `low_confidence` (nejistota/ne-stavební/prázdné jádro) → uložit co
+  jde s `confidence='low'`, klient nabídne ruční doplnění.
+
 ## Testing
 - **Framework:** Jest + React Native Testing Library (komponenty/logika),
   `Deno.test` na Supabase Edge Functions.
-- **Příkaz:** `npm test` (nastaví se v T9).
+- **Příkaz:** `npm test` (Node) + `deno test supabase/functions/` (Edge).
 - **Eval sada:** 10-15 reálných stavebních fotek + rubrika „použitelný spec";
   spouštět při každé změně promptu/modelu. Záchranná síť kvality (build NEMÁ
   quality-spike gate — vědomě přijaté riziko).
