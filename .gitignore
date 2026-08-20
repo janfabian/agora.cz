@@ -43,3 +43,6 @@ yarn-error.*
 
 # gstack local state
 .gstack/
+
+# Supabase local link state
+supabase/.temp/
