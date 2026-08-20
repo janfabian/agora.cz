@@ -1,9 +1,10 @@
-import React from 'react';
-import { Text, View, ScrollView, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { Text, View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MonoLabel, PrimaryButton, PhotoPlaceholder, SpecRow } from '../components/ui';
 import { colors, fonts, layout } from '../lib/theme';
+import { saveSpec } from '../lib/jobs';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Spec'>;
@@ -11,10 +12,21 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Spec'>;
 // 1g/1h — výsledek AI. Editovatelné zadání; při nízké jistotě jasně odlišit
 // „AI si nebyla jistá" a doplňovaná místa. Nikdy nepředstírat hotový fakt.
 export default function SpecScreen({ navigation, route }: Props) {
-  const { spec, lowConfidence } = route.params;
+  const { jobId, spec, lowConfidence } = route.params;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function save() {
-    navigation.reset({ index: 0, routes: [{ name: 'MyRequests' }] });
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      // MVP: ukládáme zobrazený spec s confidence='ok' (uživatel ho odsouhlasil).
+      await saveSpec(jobId, { ...spec, confidence: 'ok' });
+      navigation.reset({ index: 0, routes: [{ name: 'MyRequests' }] });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Uložení se nezdařilo.');
+      setBusy(false);
+    }
   }
 
   return (
@@ -91,8 +103,13 @@ export default function SpecScreen({ navigation, route }: Props) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <PrimaryButton label="Uložit poptávku" onPress={save} />
-        {lowConfidence ? (
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {busy ? (
+          <View style={styles.busy}><ActivityIndicator color={colors.accent} /></View>
+        ) : (
+          <PrimaryButton label="Uložit poptávku" onPress={save} />
+        )}
+        {lowConfidence && !busy ? (
           <Text style={styles.footNote}>Uložit můžete i s nedoplněnými místy.</Text>
         ) : null}
       </View>
@@ -164,5 +181,13 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 12.5,
     color: colors.faint,
+  },
+  busy: { height: layout.buttonHeight, alignItems: 'center', justifyContent: 'center' },
+  errorText: {
+    marginBottom: 12,
+    textAlign: 'center',
+    fontFamily: fonts.sansMed,
+    fontSize: 13.5,
+    color: colors.accent,
   },
 });

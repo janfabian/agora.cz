@@ -5,7 +5,7 @@ export type RootStackParamList = {
   AuthOtp: { email: string };
   MyRequests: undefined;
   Capture: undefined;
-  Analyzing: undefined;
-  Spec: { spec: AiSpec; lowConfidence?: boolean };
+  Analyzing: { jobId: string };
+  Spec: { jobId: string; spec: AiSpec; lowConfidence?: boolean };
   CaptureError: undefined;
 };

@@ -24,7 +24,14 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Agora potřebuje přístup k fotkám, abyste mohli vybrat snímek práce pro poptávku.",
+          "cameraPermission": "Agora potřebuje přístup k fotoaparátu, abyste mohli vyfotit, co potřebujete udělat."
+        }
+      ]
     ],
     "extra": {
       "eas": {
