@@ -16,8 +16,13 @@ Stavíme **Approach A**: AI zadání z fotky jako **sólo nástroj s hodnotou i 
 řemeslníků**. Tržiště (mapa, matching, druhá strana) se dostavuje AŽ po ověření,
 že samotné zadání má hodnotu.
 
-**MVP flow:** foto → AI vision vygeneruje zadání → uživatel může upravit → uloží.
-Distribuce poptávek zpočátku ručně/e-mailem pár řemeslníkům.
+**MVP flow:** foto **+ povinný krátký popis vlastními slovy** (3–500 znaků) → AI
+vision (foto + text jako NEOVĚŘENÝ kontext) vygeneruje zadání → uživatel **plně
+edituje** (typ práce + řádky rozsahu/materiálu/otázek: upravit/přidat/smazat) →
+uloží. Distribuce poptávek zpočátku ručně/e-mailem pár řemeslníkům.
+User text = kontext, ne fakt: `confidence` se řídí VÝHRADNĚ fotkou; neověřená
+tvrzení jdou do otevřených otázek (nefabrikace). Editace přes `lib/specEdit.ts`
+(guardy: neprázdný typ práce, nesmazat poslední řádek rozsahu).
 
 ### MVP hranice
 - **Uvnitř:** foto → AI zadání → editace → uložení; ruční distribuce.

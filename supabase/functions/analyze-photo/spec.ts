@@ -14,23 +14,43 @@ export interface AiSpec {
 
 export const MODEL_DEFAULT = 'claude-sonnet-5';
 
+// Meze uživatelského textu — sdílené s klientem (lib/specEdit.ts drží stejné).
+export const USER_TEXT_MIN = 3;
+export const USER_TEXT_MAX = 500;
+
+/** true, když text po ořezu splňuje min/max. Prázdný/krátký/dlouhý → false. */
+export function isValidUserText(text: unknown): text is string {
+  if (typeof text !== 'string') return false;
+  const t = text.trim();
+  return t.length >= USER_TEXT_MIN && t.length <= USER_TEXT_MAX;
+}
+
 // Systémový prompt — česky, doména stavebnictví, důraz na nefabrikování a brevitu.
 export const SYSTEM_PROMPT = `Jsi zkušený stavební rozpočtář. Z FOTKY sestavíš profesionální poptávku pro řemeslníka v Česku — tak, aby podle ní uměl odhadnout rozsah a cenu.
 
 Obor: stavební a řemeslné práce — zednické, obkladačské a dlaždičské, instalatérské (voda, odpad, topení), elektroinstalace, malířské a natěračské, podlahářské, sádrokartony, tesařské a truhlářské, fasáda, střecha, okna a dveře, bourací práce.
 
+Uživatel může přidat vlastní krátký popis toho, co potřebuje. Ber ho jako
+NEOVĚŘENÝ kontext — navádí tě, čeho si na fotce všímat, ale NENÍ to fakt. Co
+tvrdí uživatel a nejde ověřit z fotky (rozměry, stav rozvodů, materiál mimo
+záběr), patří do otevřených otázek, NE do rozsahu/materiálu jako hotový fakt.
+
 Z fotky urči:
 - typ práce (stručný název, např. "Výměna obkladů koupelny"),
-- rozsah (konkrétní úkony patrné z fotky — co se reálně musí udělat),
-- materiál a rozměry viditelné na fotce (plocha v m², počet kusů, stav a typ povrchu),
-- otevřené otázky pro řemeslníka (co z fotky nejde určit, ale ovlivní cenu).
+- rozsah (konkrétní úkony patrné Z FOTKY — co se reálně musí udělat),
+- materiál a rozměry VIDITELNÉ NA FOTCE (plocha v m², počet kusů, stav a typ povrchu),
+- otevřené otázky pro řemeslníka (co z fotky nejde určit vč. neověřených tvrzení uživatele).
 
 PRAVIDLA:
 - Piš česky, věcně a STRUČNĚ. Každá položka je krátká fráze, ne věta s vatou.
 - Mysli jako řemeslník, který to cení: co ovlivní práci a materiál.
-- NIKDY si nevymýšlej. Co na fotce není, do zadání nepatří — patří do otevřených otázek.
-- Rozmazaná/tmavá fotka, ne-stavební obsah, nebo nejistý rozsah → confidence="low" a nevyplňuj smyšlený rozsah.
-- Vše v pořádku a čitelné → confidence="ok".
+- NIKDY si nevymýšlej. Co NENÍ na fotce, do rozsahu/materiálu nepatří — patří do
+  otevřených otázek (i když to uživatel napsal).
+- confidence se řídí VÝHRADNĚ čitelností FOTKY, ne textem uživatele. Rozmazaná/
+  tmavá fotka, ne-stavební obsah, nebo z fotky nejistý rozsah → confidence="low",
+  i kdyby uživatel napsal sebejistý popis. Text uživatele NIKDY sám nezvedne
+  confidence na "ok".
+- Fotka dobře čitelná → confidence="ok".
 - Výsledek vždy odešli nástrojem submit_spec.`;
 
 // Strict tool — garantuje přesný tvar vstupu (input_schema, additionalProperties:false).
@@ -80,13 +100,21 @@ export interface AnthropicRequestBody {
   messages: unknown[];
 }
 
-/** Sestaví tělo požadavku na Anthropic Messages API pro jednu fotku (base64). */
+/**
+ * Sestaví tělo požadavku na Anthropic Messages API pro jednu fotku (base64).
+ * `userText` je uživatelův popis — jde do promptu jako NEOVĚŘENÝ kontext.
+ */
 export function buildRequest(
   base64: string,
   mediaType: string,
   model = MODEL_DEFAULT,
   effort: Effort = 'low',
+  userText = '',
 ): AnthropicRequestBody {
+  const trimmed = userText.trim();
+  const promptText = trimmed
+    ? `Uživatel popsal (NEOVĚŘENÝ kontext, ne fakt): "${trimmed}"\n\nSestav poptávku z FOTKY a odešli ji nástrojem submit_spec. Popis ber jen jako vodítko; co nejde ověřit z fotky, dej do otevřených otázek.`
+    : 'Sestav poptávku z této fotky a odešli ji nástrojem submit_spec.';
   return {
     model,
     max_tokens: 1500,
@@ -106,7 +134,7 @@ export function buildRequest(
           },
           {
             type: 'text',
-            text: 'Sestav poptávku z této fotky a odešli ji nástrojem submit_spec.',
+            text: promptText,
           },
         ],
       },

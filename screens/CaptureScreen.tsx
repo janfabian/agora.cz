@@ -1,19 +1,33 @@
 import React, { useState } from 'react';
-import { Text, View, Image, StyleSheet, ActivityIndicator } from 'react-native';
+import {
+  Text,
+  View,
+  Image,
+  TextInput,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen, MonoLabel, PrimaryButton, GhostButton, PhotoPlaceholder } from '../components/ui';
 import { colors, fonts } from '../lib/theme';
 import { takePhoto, pickPhoto, type CompressedPhoto } from '../lib/photo';
 import { createJob } from '../lib/jobs';
+import { isValidUserText, USER_TEXT_MAX } from '../lib/specEdit';
 import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Capture'>;
 
-// 1c/1d — Capture. Reálné focení (expo-image-picker) → náhled → upload + AI job.
+// 1c/1d — Capture. Reálné focení → náhled + povinný popis → upload + AI job.
 export default function CaptureScreen({ navigation }: Props) {
   const [photo, setPhoto] = useState<CompressedPhoto | null>(null);
+  const [userText, setUserText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const textValid = isValidUserText(userText);
 
   async function acquire(source: 'camera' | 'gallery') {
     setError(null);
@@ -25,12 +39,18 @@ export default function CaptureScreen({ navigation }: Props) {
     }
   }
 
+  function reshoot() {
+    setPhoto(null);
+    setUserText('');
+    setError(null);
+  }
+
   async function submit() {
-    if (!photo) return;
+    if (!photo || !textValid) return;
     setBusy(true);
     setError(null);
     try {
-      const jobId = await createJob(photo.base64);
+      const jobId = await createJob(photo.base64, userText);
       navigation.navigate('Analyzing', { jobId, photoUri: photo.uri });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Poptávku se nepodařilo vytvořit.');
@@ -66,27 +86,52 @@ export default function CaptureScreen({ navigation }: Props) {
     );
   }
 
-  // Náhled pořízené fotky.
+  // Náhled fotky + povinný popis vlastními slovy.
   return (
     <Screen style={styles.previewRoot}>
-      <Image source={{ uri: photo.uri }} style={styles.hero} resizeMode="cover" />
-      <View style={styles.previewActions}>
-        <Text style={styles.previewHint}>
-          Je na fotce vidět celý rozsah práce? Detaily můžete přifotit později.
-        </Text>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {busy ? (
-          <View style={styles.busy}>
-            <ActivityIndicator color={colors.accent} />
-            <Text style={styles.busyText}>Odesílám fotku…</Text>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.previewScroll} keyboardShouldPersistTaps="handled">
+          <Image source={{ uri: photo.uri }} style={styles.hero} resizeMode="cover" />
+
+          <View style={styles.previewBody}>
+            <View style={styles.labelRow}>
+              <MonoLabel>POPIŠTE, CO POTŘEBUJETE</MonoLabel>
+              <Text style={styles.counter}>{userText.trim().length}/{USER_TEXT_MAX}</Text>
+            </View>
+            <TextInput
+              value={userText}
+              onChangeText={setUserText}
+              placeholder="Např. rozbitý odpad pod umyvadlem, teče to"
+              placeholderTextColor={colors.ghost}
+              multiline
+              maxLength={USER_TEXT_MAX}
+              style={styles.textInput}
+            />
+            <Text style={styles.previewHint}>
+              Pár slov vlastními slovy pomůže AI líp pochopit zadání.
+            </Text>
+
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {busy ? (
+              <View style={styles.busy}>
+                <ActivityIndicator color={colors.accent} />
+                <Text style={styles.busyText}>Odesílám…</Text>
+              </View>
+            ) : (
+              <>
+                <PrimaryButton label="Vytvořit poptávku" onPress={textValid ? submit : undefined} />
+                {!textValid ? (
+                  <Text style={styles.hintUnder}>Napište aspoň pár slov (min. 3 znaky).</Text>
+                ) : null}
+                <GhostButton label="Vyfotit znovu" onPress={reshoot} />
+              </>
+            )}
           </View>
-        ) : (
-          <>
-            <PrimaryButton label="Vytvořit poptávku" onPress={submit} />
-            <GhostButton label="Vyfotit znovu" onPress={() => setPhoto(null)} />
-          </>
-        )}
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
@@ -108,9 +153,25 @@ const styles = StyleSheet.create({
   },
   error: { marginBottom: 12, fontFamily: fonts.sansMed, fontSize: 13.5, color: colors.accent },
   previewRoot: { paddingHorizontal: 0 },
-  hero: { flex: 1, width: '100%', backgroundColor: colors.photo },
-  previewActions: { paddingHorizontal: 28, paddingTop: 22, paddingBottom: 8 },
-  previewHint: { marginBottom: 18, fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.muted },
+  previewScroll: { flexGrow: 1, paddingBottom: 24 },
+  hero: { width: '100%', height: 300, backgroundColor: colors.photo },
+  previewBody: { paddingHorizontal: 28, paddingTop: 22 },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  counter: { fontFamily: fonts.mono, fontSize: 11, color: colors.faint },
+  textInput: {
+    marginTop: 10,
+    minHeight: 72,
+    paddingBottom: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.ink,
+    fontFamily: fonts.sans,
+    fontSize: 17,
+    lineHeight: 24,
+    color: colors.ink,
+    textAlignVertical: 'top',
+  },
+  previewHint: { marginTop: 12, marginBottom: 18, fontFamily: fonts.sans, fontSize: 14, lineHeight: 21, color: colors.muted },
+  hintUnder: { marginTop: 10, textAlign: 'center', fontFamily: fonts.sans, fontSize: 12.5, color: colors.faint },
   busy: { height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   busyText: { fontFamily: fonts.sansMed, fontSize: 15, color: colors.muted },
 });

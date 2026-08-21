@@ -1,12 +1,18 @@
-import { assertEquals, assert } from 'jsr:@std/assert@1';
+import { assertEquals, assert, assertStringIncludes } from 'jsr:@std/assert@1';
 import {
   buildRequest,
   extractSpec,
   validateSpecInput,
   coerceLowSpec,
   getToolInput,
+  isValidUserText,
   SPEC_TOOL,
 } from './spec.ts';
+
+function promptText(r: ReturnType<typeof buildRequest>): string {
+  const content = (r.messages[0] as { content: { type: string; text?: string }[] }).content;
+  return content.find((b) => b.type === 'text')?.text ?? '';
+}
 
 // --- helper: odpověď Anthropic s tool_use blokem ---
 function toolResponse(input: unknown) {
@@ -32,6 +38,28 @@ Deno.test('buildRequest — vynucuje strict tool a nese obrázek', () => {
   assertEquals(img.type, 'image');
   assertEquals(img.source.data, 'BASE64DATA');
   assertEquals(img.source.media_type, 'image/jpeg');
+});
+
+Deno.test('buildRequest — user text jde do promptu jako neověřený kontext', () => {
+  const r = buildRequest('B', 'image/jpeg', 'claude-sonnet-5', 'low', 'teče odpad pod umyvadlem');
+  const t = promptText(r);
+  assertStringIncludes(t, 'teče odpad pod umyvadlem');
+  assertStringIncludes(t, 'NEOVĚŘENÝ');
+});
+
+Deno.test('buildRequest — bez user textu prostý prompt (žádný prázdný kontext)', () => {
+  const t = promptText(buildRequest('B', 'image/jpeg', 'claude-sonnet-5', 'low', ''));
+  assert(!t.includes('NEOVĚŘENÝ'));
+  assertStringIncludes(t, 'submit_spec');
+});
+
+Deno.test('isValidUserText — min 3 / max 500 po ořezu', () => {
+  assert(isValidUserText('abc'));
+  assert(!isValidUserText('ab'));
+  assert(!isValidUserText('  '));
+  assert(!isValidUserText('a'.repeat(501)));
+  assert(isValidUserText('a'.repeat(500)));
+  assert(!isValidUserText(123 as unknown as string));
 });
 
 Deno.test('extractSpec — validní tool_use', () => {

@@ -1,5 +1,6 @@
 import { decode } from 'base64-arraybuffer';
 import { supabase } from './supabase';
+import { isValidUserText } from './specEdit';
 import type { AiSpec, JobRequest } from './types';
 
 const BUCKET = 'job-photos';
@@ -19,6 +20,8 @@ function messageForCode(code: string): string {
     case 'no_photos':
     case 'invalid_body':
       return 'Fotku se nepodařilo odeslat. Zkuste to znovu.';
+    case 'invalid_text':
+      return 'Popis musí mít 3 až 500 znaků.';
     case 'unauthorized':
       return 'Přihlášení vypršelo. Přihlaste se prosím znovu.';
     default:
@@ -44,7 +47,10 @@ async function invokeErrorMessage(error: unknown): Promise<string> {
  * Nahraje komprimovanou fotku do Storage a spustí AI zpracování.
  * Vrátí jobId; výsledek přijde přes Realtime (subscribeToJob).
  */
-export async function createJob(base64: string): Promise<string> {
+export async function createJob(base64: string, userText: string): Promise<string> {
+  // Popis je povinný — validuj PŘED uploadem, ať nevznikne osiřelá fotka.
+  if (!isValidUserText(userText)) throw new Error('Popis musí mít 3 až 500 znaků.');
+
   const { data: sessionData } = await supabase.auth.getSession();
   const userId = sessionData.session?.user.id;
   if (!userId) throw new Error('Nejste přihlášeni.');
@@ -56,10 +62,17 @@ export async function createJob(base64: string): Promise<string> {
   if (upErr) throw new Error('Nahrání fotky selhalo. Zkontrolujte připojení.');
 
   const { data, error } = await supabase.functions.invoke('analyze-photo', {
-    body: { photos: [path] },
+    body: { photos: [path], userText: userText.trim() },
   });
-  if (error) throw new Error(await invokeErrorMessage(error));
-  if (!data?.id) throw new Error('Neočekávaná odpověď serveru.');
+  // Job nevznikl → ukliď nahranou fotku (žádný orphan v Storage).
+  if (error) {
+    await supabase.storage.from(BUCKET).remove([path]).catch(() => {});
+    throw new Error(await invokeErrorMessage(error));
+  }
+  if (!data?.id) {
+    await supabase.storage.from(BUCKET).remove([path]).catch(() => {});
+    throw new Error('Neočekávaná odpověď serveru.');
+  }
   return data.id as string;
 }
 

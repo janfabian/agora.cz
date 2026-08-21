@@ -16,6 +16,7 @@ import {
   extractSpec,
   getToolInput,
   coerceLowSpec,
+  isValidUserText,
   MODEL_DEFAULT,
   type AiSpec,
   type Effort,
@@ -69,15 +70,19 @@ Deno.serve(async (req) => {
   if (userErr || !userData.user) return json({ error: 'unauthorized' }, 401);
   const userId = userData.user.id;
 
-  // Vstup: cesty fotek ve Storage (nahrané klientem do své složky).
+  // Vstup: cesty fotek ve Storage + povinný popis od uživatele.
   let photos: string[] = [];
+  let userText = '';
   try {
     const body = await req.json();
     photos = Array.isArray(body?.photos) ? body.photos.filter((p: unknown) => typeof p === 'string') : [];
+    userText = typeof body?.userText === 'string' ? body.userText : '';
   } catch {
     return json({ error: 'invalid_body' }, 400);
   }
   if (photos.length === 0) return json({ error: 'no_photos' }, 400);
+  // Popis je povinný (defense in depth vůči klientovi) — min/max délka.
+  if (!isValidUserText(userText)) return json({ error: 'invalid_text' }, 400);
   // Uživatel smí odkazovat jen na svou složku (job-photos/{user_id}/…).
   if (!photos.every((p) => p.startsWith(`${userId}/`))) {
     return json({ error: 'forbidden_path' }, 403);
@@ -101,13 +106,13 @@ Deno.serve(async (req) => {
   // Založ job (processing) a vrať id HNED.
   const { data: job, error: insErr } = await admin
     .from('job_requests')
-    .insert({ user_id: userId, photos, status: 'processing' })
+    .insert({ user_id: userId, photos, user_text: userText.trim(), status: 'processing' })
     .select('id')
     .single();
   if (insErr || !job) return json({ error: 'insert_failed' }, 500);
 
   // Zpracování na pozadí — klient nedrží spojení; výsledek přijde přes Realtime.
-  const bg = processJob(admin, job.id, photos[0]);
+  const bg = processJob(admin, job.id, photos[0], userText.trim());
   // @ts-ignore EdgeRuntime je globál v Supabase Edge runtime
   if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(bg);
   else await bg; // fallback (lokální běh/test)
@@ -117,7 +122,7 @@ Deno.serve(async (req) => {
 
 type Admin = ReturnType<typeof createClient>;
 
-async function processJob(admin: Admin, jobId: string, photoPath: string): Promise<void> {
+async function processJob(admin: Admin, jobId: string, photoPath: string, userText: string): Promise<void> {
   try {
     if (!ANTHROPIC_API_KEY) throw new Error('missing ANTHROPIC_API_KEY');
 
@@ -135,7 +140,7 @@ async function processJob(admin: Admin, jobId: string, photoPath: string): Promi
         'x-api-key': ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify(buildRequest(base64, mediaTypeFromPath(photoPath), MODEL, EFFORT)),
+      body: JSON.stringify(buildRequest(base64, mediaTypeFromPath(photoPath), MODEL, EFFORT, userText)),
     });
     if (!resp.ok) {
       const detail = await resp.text();
