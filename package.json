@@ -40,7 +40,8 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "build:web": "expo export -p web",
-    "serve:web": "npx serve dist -l 3100 -s"
+    "serve:web": "npx serve dist -l 3100 -s",
+    "deploy:web": "bash scripts/deploy-web.sh"
   },
   "private": true
 }

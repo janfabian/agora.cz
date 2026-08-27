@@ -21,7 +21,14 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Agora",
+      "shortName": "Agora",
+      "lang": "cs",
+      "description": "Vyfoťte, co potřebujete udělat — AI z fotky vytvoří profesionální poptávku pro řemeslníky.",
+      "themeColor": "#D6410E",
+      "backgroundColor": "#FFFFFF",
+      "display": "standalone"
     },
     "plugins": [
       "expo-font",

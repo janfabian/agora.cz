@@ -119,6 +119,21 @@ klient dostane přes **Realtime** (`job_requests` v publikaci + `replica identit
   (768 vs 1024px, ~40 % vstupu), Haiku 4.5 vs Sonnet 5 (3× levnější, env
   `ANTHROPIC_MODEL`). Batch API nevhodné (async 24 h vs UX 10–30 s).
 
+## Web kanál (dogfooding/demo — NE produkt)
+Stejná codebase (react-native-web) nasazená na **Cloudflare Pages** jako testovací
+kanál (native zůstává produkt; „PWA zamítnuto" drží). Řeší zdarma iOS testování
+(Safari, foťák přes `<input capture>`).
+- **URL:** https://agora-web-7ue.pages.dev (Cloudflare Pages projekt `agora-web`)
+- **Deploy:** `npm run deploy:web` (= `scripts/deploy-web.sh`). Míří na **dev**
+  Supabase (přes `.env` EXPO_PUBLIC_*).
+- **Secrety v `.env`:** `CLOUDFLARE_TOKEN` (Pages:Edit), `CLOUDFLARE_ACCOUNT_ID`.
+- **Known issue (řeší skript):** Expo dává fonty do `assets/node_modules/…`, což
+  wrangler ignoruje (skip node_modules) → skript je přesune do `assets/libs` a
+  přepíše reference. Bez toho se fonty nenahrají a vrací index.html.
+- `public/_headers` = immutable cache na `/_expo/*` a `/assets/*`.
+- Web nemá URL routing (native-stack), takže **žádný `_redirects`** (greedy `/*`
+  by rozbil servírování assetů).
+
 ## Testing
 - **Framework:** Jest + React Native Testing Library (komponenty/logika),
   `Deno.test` na Supabase Edge Functions.
