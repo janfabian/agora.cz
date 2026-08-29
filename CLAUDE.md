@@ -119,20 +119,25 @@ klient dostane přes **Realtime** (`job_requests` v publikaci + `replica identit
   (768 vs 1024px, ~40 % vstupu), Haiku 4.5 vs Sonnet 5 (3× levnější, env
   `ANTHROPIC_MODEL`). Batch API nevhodné (async 24 h vs UX 10–30 s).
 
-## Web kanál (dogfooding/demo — NE produkt)
-Stejná codebase (react-native-web) nasazená na **Cloudflare Pages** jako testovací
-kanál (native zůstává produkt; „PWA zamítnuto" drží). Řeší zdarma iOS testování
-(Safari, foťák přes `<input capture>`).
-- **URL:** https://agora-web-7ue.pages.dev (Cloudflare Pages projekt `agora-web`)
-- **Deploy:** `npm run deploy:web` (= `scripts/deploy-web.sh`). Míří na **dev**
-  Supabase (přes `.env` EXPO_PUBLIC_*).
+## Web kanál (dogfooding/demo + sdílení — native zůstává produkt)
+Stejná codebase (react-native-web) na **Cloudflare Pages** (projekt `agora-web`).
+Řeší zdarma iOS testování/sdílení (Safari, foťák přes `<input capture>`).
+„PWA zamítnuto" drží — tohle je sdílecí/testovací kanál, ne pivot na web.
+- **PROD (sdílený link):** https://agora-web-7ue.pages.dev → míří na **prod** Supabase.
+  Deploy: `npm run deploy:web:prod`.
+- **DEV (moje testování):** preview branch URL, míří na **dev**. Deploy: `npm run deploy:web:dev`.
 - **Secrety v `.env`:** `CLOUDFLARE_TOKEN` (Pages:Edit), `CLOUDFLARE_ACCOUNT_ID`.
-- **Known issue (řeší skript):** Expo dává fonty do `assets/node_modules/…`, což
-  wrangler ignoruje (skip node_modules) → skript je přesune do `assets/libs` a
-  přepíše reference. Bez toho se fonty nenahrají a vrací index.html.
-- `public/_headers` = immutable cache na `/_expo/*` a `/assets/*`.
-- Web nemá URL routing (native-stack), takže **žádný `_redirects`** (greedy `/*`
-  by rozbil servírování assetů).
+- **Known issues (řeší `scripts/deploy-web.sh`):**
+  - Expo dává fonty do `assets/node_modules/…`, wrangler ignoruje node_modules →
+    skript je přesune do `assets/libs` a přepíše reference.
+  - Expo bere EXPO_PUBLIC z `.env` (ne process-env ani `.env.production`) → pro prod
+    build skript dočasně přepne `.env` na `SUPABASE_PROD_*` a zase obnoví.
+  - `expo export --clear` nutný (jinak cachuje starý bundle).
+- `public/_headers` = immutable cache; **žádný `_redirects`** (app nemá URL routing,
+  greedy `/*` by rozbil servírování assetů).
+- ⚠️ Veřejná URL na prod = abuse plocha; hlídají denní limity + kill switch. Sdílet
+  cíleně, ne veřejně indexovat. Free Supabase prod **uspí po ~týdnu nečinnosti**
+  (restore přes Management API / dashboard; na trvalý provoz → Supabase Pro).
 
 ## Testing
 - **Framework:** Jest + React Native Testing Library (komponenty/logika),

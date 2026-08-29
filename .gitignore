@@ -46,3 +46,4 @@ yarn-error.*
 
 # Supabase local link state
 supabase/.temp/
+.env.production

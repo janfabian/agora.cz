@@ -41,7 +41,8 @@
     "typecheck": "tsc --noEmit",
     "build:web": "expo export -p web",
     "serve:web": "npx serve dist -l 3100 -s",
-    "deploy:web": "bash scripts/deploy-web.sh"
+    "deploy:web:prod": "bash scripts/deploy-web.sh prod",
+    "deploy:web:dev": "bash scripts/deploy-web.sh dev"
   },
   "private": true
 }
