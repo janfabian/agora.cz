@@ -47,3 +47,6 @@ yarn-error.*
 # Supabase local link state
 supabase/.temp/
 .env.production
+
+# admin runtime config (obsahuje anon key — generuje deploy)
+admin/config.js

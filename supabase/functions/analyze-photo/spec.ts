@@ -25,6 +25,15 @@ export function isValidUserText(text: unknown): text is string {
   return t.length >= USER_TEXT_MIN && t.length <= USER_TEXT_MAX;
 }
 
+/**
+ * Poloha: jen platné konečné číslo v rozsahu, zaokrouhlené na 3 desetiny
+ * (GDPR minimalizace, ~úroveň ulice); jinak null.
+ */
+export function validCoord(v: unknown, min: number, max: number): number | null {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) return null;
+  return Math.round(v * 1000) / 1000;
+}
+
 // Systémový prompt — česky, doména stavebnictví, důraz na nefabrikování a brevitu.
 export const SYSTEM_PROMPT = `Jsi zkušený stavební rozpočtář. Z FOTKY sestavíš profesionální poptávku pro řemeslníka v Česku — tak, aby podle ní uměl odhadnout rozsah a cenu.
 

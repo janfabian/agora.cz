@@ -47,7 +47,11 @@ async function invokeErrorMessage(error: unknown): Promise<string> {
  * Nahraje komprimovanou fotku do Storage a spustí AI zpracování.
  * Vrátí jobId; výsledek přijde přes Realtime (subscribeToJob).
  */
-export async function createJob(base64: string, userText: string): Promise<string> {
+export async function createJob(
+  base64: string,
+  userText: string,
+  coords?: { lat: number; lng: number } | null,
+): Promise<string> {
   // Popis je povinný — validuj PŘED uploadem, ať nevznikne osiřelá fotka.
   if (!isValidUserText(userText)) throw new Error('Popis musí mít 3 až 500 znaků.');
 
@@ -62,7 +66,12 @@ export async function createJob(base64: string, userText: string): Promise<strin
   if (upErr) throw new Error('Nahrání fotky selhalo. Zkontrolujte připojení.');
 
   const { data, error } = await supabase.functions.invoke('analyze-photo', {
-    body: { photos: [path], userText: userText.trim() },
+    body: {
+      photos: [path],
+      userText: userText.trim(),
+      lat: coords?.lat ?? null,
+      lng: coords?.lng ?? null,
+    },
   });
   // Job nevznikl → ukliď nahranou fotku (žádný orphan v Storage).
   if (error) {

@@ -38,6 +38,12 @@
           "photosPermission": "Agora potřebuje přístup k fotkám, abyste mohli vybrat snímek práce pro poptávku.",
           "cameraPermission": "Agora potřebuje přístup k fotoaparátu, abyste mohli vyfotit, co potřebujete udělat."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Agora použije vaši polohu, aby k poptávce přiřadila místo práce. Poloha je nepovinná."
+        }
       ]
     ],
     "extra": {

@@ -17,6 +17,7 @@ import {
   getToolInput,
   coerceLowSpec,
   isValidUserText,
+  validCoord,
   MODEL_DEFAULT,
   type AiSpec,
   type Effort,
@@ -73,10 +74,15 @@ Deno.serve(async (req) => {
   // Vstup: cesty fotek ve Storage + povinný popis od uživatele.
   let photos: string[] = [];
   let userText = '';
+  let lat: number | null = null;
+  let lng: number | null = null;
   try {
     const body = await req.json();
     photos = Array.isArray(body?.photos) ? body.photos.filter((p: unknown) => typeof p === 'string') : [];
     userText = typeof body?.userText === 'string' ? body.userText : '';
+    // Poloha nepovinná; zaokrouhli i na serveru (obrana proti klientu bez round).
+    lat = validCoord(body?.lat, -90, 90);
+    lng = validCoord(body?.lng, -180, 180);
   } catch {
     return json({ error: 'invalid_body' }, 400);
   }
@@ -106,7 +112,7 @@ Deno.serve(async (req) => {
   // Založ job (processing) a vrať id HNED.
   const { data: job, error: insErr } = await admin
     .from('job_requests')
-    .insert({ user_id: userId, photos, user_text: userText.trim(), status: 'processing' })
+    .insert({ user_id: userId, photos, user_text: userText.trim(), lat, lng, status: 'processing' })
     .select('id')
     .single();
   if (insErr || !job) return json({ error: 'insert_failed' }, 500);

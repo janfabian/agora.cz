@@ -15,6 +15,7 @@
     "expo-font": "~57.0.1",
     "expo-image-manipulator": "~57.0.11",
     "expo-image-picker": "~57.0.11",
+    "expo-location": "~57.0.14",
     "expo-status-bar": "~57.0.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -42,7 +43,8 @@
     "build:web": "expo export -p web",
     "serve:web": "npx serve dist -l 3100 -s",
     "deploy:web:prod": "bash scripts/deploy-web.sh prod",
-    "deploy:web:dev": "bash scripts/deploy-web.sh dev"
+    "deploy:web:dev": "bash scripts/deploy-web.sh dev",
+    "deploy:admin": "bash scripts/deploy-admin.sh"
   },
   "private": true
 }

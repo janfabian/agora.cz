@@ -6,6 +6,7 @@ import {
   coerceLowSpec,
   getToolInput,
   isValidUserText,
+  validCoord,
   SPEC_TOOL,
 } from './spec.ts';
 
@@ -51,6 +52,16 @@ Deno.test('buildRequest — bez user textu prostý prompt (žádný prázdný ko
   const t = promptText(buildRequest('B', 'image/jpeg', 'claude-sonnet-5', 'low', ''));
   assert(!t.includes('NEOVĚŘENÝ'));
   assertStringIncludes(t, 'submit_spec');
+});
+
+Deno.test('validCoord — rozsah + zaokrouhlení na 3 desetiny, jinak null', () => {
+  assertEquals(validCoord(50.0874766, -90, 90), 50.087);
+  assertEquals(validCoord(14.4212355, -180, 180), 14.421);
+  assertEquals(validCoord(-33.86882, -90, 90), -33.869);
+  assertEquals(validCoord(200, -180, 180), null); // mimo rozsah
+  assertEquals(validCoord(NaN, -90, 90), null);
+  assertEquals(validCoord('50', -90, 90), null); // ne-číslo
+  assertEquals(validCoord(null, -90, 90), null);
 });
 
 Deno.test('isValidUserText — min 3 / max 500 po ořezu', () => {

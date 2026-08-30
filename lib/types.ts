@@ -30,6 +30,8 @@ export interface JobRequest {
   user_id: string;
   photos: string[];
   user_text: string | null;
+  lat: number | null;
+  lng: number | null;
   ai_spec: AiSpec | null;
   edited_spec: AiSpec | null;
   status: JobStatus;

@@ -15,6 +15,7 @@ import { Screen, MonoLabel, PrimaryButton, GhostButton, PhotoPlaceholder } from 
 import { colors, fonts } from '../lib/theme';
 import { takePhoto, pickPhoto, type CompressedPhoto } from '../lib/photo';
 import { createJob } from '../lib/jobs';
+import { getJobLocation } from '../lib/location';
 import { isValidUserText, USER_TEXT_MAX } from '../lib/specEdit';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -50,7 +51,9 @@ export default function CaptureScreen({ navigation }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const jobId = await createJob(photo.base64, userText);
+      // Poloha best-effort — oddělená od focení, nikdy neblokuje (null při odmítnutí).
+      const coords = await getJobLocation();
+      const jobId = await createJob(photo.base64, userText, coords);
       navigation.navigate('Analyzing', { jobId, photoUri: photo.uri });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Poptávku se nepodařilo vytvořit.');

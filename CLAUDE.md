@@ -67,7 +67,27 @@ id uuid pk | user_id uuid → auth.users | photos text[] (storage cesty)
 ai_spec jsonb (typ, rozsah[], materiál[], otázky[]) | edited_spec jsonb
 status text (pending|processing|done|error|draft|submitted) | created_at timestamptz
 ```
-`ai_spec` se NIKDY nepřepisuje (drží se pro měření kvality); editace jde do `edited_spec`.
+`ai_spec` se NIKDY nepřepisuje editací (drží se pro měření kvality DOKUD job
+existuje); editace jde do `edited_spec`. **Mazání účtu = tvrdý delete celého
+řádku** (vč. ai_spec + polohy) + fotek ze Storage — GDPR právo na výmaz má
+přednost před retencí (rozhodnuto 2026-08-30).
+
+## Geodata + operátorská mapa (2026-08-30)
+Odložená druhá strana tržiště se NEotevírá. Místo toho **operátorský pohled**:
+- `job_requests.lat/lng` (nullable, zaokrouhlené ~3 desetiny = úroveň ulice, GDPR
+  minimalizace). Poloha **best-effort** přes `expo-location` při vytvoření (souhlas,
+  non-blocking, tvrdý timeout) — odmítnutí/timeout → null, poptávka projde.
+- `profiles(user_id, is_operator)` — is_operator NELZE nastavit z klienta (RLS jen
+  SELECT-own, žádný insert/update), jen přes service-role SQL. `is_operator()`
+  SECURITY DEFINER. RLS policy „operator reads all job_requests" je **FOR SELECT**
+  (operátor NEmutuje cizí řádky) + „operator reads job photos".
+- **Web admin** (`admin/`, Leaflet+OSM): operátor (OTP login) vidí všechny poptávky
+  na mapě + v seznamu (vč. bucketu „bez polohy"). Veškerý user/AI text jde do DOM
+  přes `textContent` (ne innerHTML) → žádný stored XSS. Přísné CSP, `persistSession:false`.
+  Deploy: `npm run deploy:admin` → https://admin.agora-web-7ue.pages.dev (prod).
+- **Bezpečnost ověřena:** `scripts/security-test.mjs` (8/8 — izolace, self-promote
+  zamítnut, operátor SELECT-only). Store disclosures: `expo-location` purpose string
+  v app.json; App Store Privacy label + Play Data Safety doplnit před submitem.
 
 Chybové stavy: rozmazaná/tmavá fotka → klient vyzve k novému snímku; AI nízká
 jistota / ne-stavební → `low_confidence` stav („uprav ručně nebo přifoť", nikdy
