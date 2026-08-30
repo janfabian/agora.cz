@@ -44,7 +44,8 @@
     "serve:web": "npx serve dist -l 3100 -s",
     "deploy:web:prod": "bash scripts/deploy-web.sh prod",
     "deploy:web:dev": "bash scripts/deploy-web.sh dev",
-    "deploy:admin": "bash scripts/deploy-admin.sh"
+    "deploy:admin:dev": "bash scripts/deploy-admin.sh dev",
+    "deploy:admin:prod": "bash scripts/deploy-admin.sh prod"
   },
   "private": true
 }
