@@ -78,10 +78,12 @@
       maxZoom: 19, attribution: '© OpenStreetMap',
     }).addTo(map);
 
+    // Vlastní pin (divIcon) — bez externího obrázku (CSP-safe), v barvě appky.
+    var PIN = L.divIcon({ className: 'agora-pin', html: '<span></span>', iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8] });
     var located = jobs.filter(function (j) { return j.lat != null && j.lng != null; });
     var markers = [];
     located.forEach(function (job) {
-      var m = L.marker([job.lat, job.lng]).addTo(map);
+      var m = L.marker([job.lat, job.lng], { icon: PIN }).addTo(map);
       // popup obsah bezpečně přes DOM (textContent), ne HTML string
       var pop = el('div');
       pop.appendChild(el('strong', null, specTitle(job)));

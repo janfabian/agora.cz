@@ -35,6 +35,10 @@
   .login button{width:100%;height:52px;margin-top:20px;border:none;border-radius:10px;background:var(--accent);color:#fff;font:600 16px system-ui;cursor:pointer}
   .err{color:var(--accent);font:500 13px system-ui;margin-top:12px}
   .muted{color:var(--muted);font:400 13px/1.5 system-ui}
+  /* Vlastní pin (Leaflet default ikona = externí obrázek → blokuje CSP). */
+  .agora-pin{background:transparent;border:none}
+  .agora-pin span{display:block;width:16px;height:16px;border-radius:50%;
+    background:var(--accent);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
