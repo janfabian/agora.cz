@@ -14,7 +14,8 @@ cd "$(dirname "$0")/.."
 
 TARGET="${1:-dev}"
 [ "$TARGET" = "prod" ] || [ "$TARGET" = "dev" ] || { echo "cíl musí být dev|prod"; exit 1; }
-BRANCH="dev"; [ "$TARGET" = "prod" ] && BRANCH="main"
+# Dedikovaný projekt na prostředí (kvůli custom doméně = production branch).
+PROJECT="agora-web-dev"; [ "$TARGET" = "prod" ] && PROJECT="agora-web-prod"
 
 echo "== 1/3 export webu ($TARGET) =="
 rm -rf dist .expo
@@ -40,7 +41,7 @@ if [ -d dist/assets/node_modules ]; then
     | xargs -r sed -i 's#assets/node_modules#assets/libs#g'
 fi
 
-echo "== 3/3 deploy na Cloudflare Pages (branch=$BRANCH) =="
+echo "== 3/3 deploy na Cloudflare Pages ($PROJECT) =="
 export CLOUDFLARE_API_TOKEN="$(grep -E '^CLOUDFLARE_TOKEN=' .env | cut -d= -f2- | tr -d '"'"'"' ')"
 export CLOUDFLARE_ACCOUNT_ID="$(grep -E '^CLOUDFLARE_ACCOUNT_ID=' .env | cut -d= -f2- | tr -d '"'"'"' ')"
-npx --yes wrangler@latest pages deploy dist --project-name=agora-web --branch="$BRANCH" --commit-dirty=true
+npx --yes wrangler@latest pages deploy dist --project-name="$PROJECT" --branch=main --commit-dirty=true

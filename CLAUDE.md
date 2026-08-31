@@ -51,6 +51,41 @@ tvrzení jdou do otevřených otázek (nefabrikace). Editace přes `lib/specEdit
   cache při mazání. **In-app self-serve mazání účtu** (Apple 5.1.1v) povinné.
   Žádná geolokace v MVP.
 
+## KDE CO BĚŽÍ (deployment map — 2026-08-31)
+
+Custom domény (DNS na **AWS Route 53**, zóna `janfabian.cz` = `Z1LT7BXKQABDN3`;
+CNAME → Cloudflare Pages; SSL cert Cloudflare/Google). Klíče v `.env`:
+`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` (Route 53), `CLOUDFLARE_TOKEN`
+(Pages:Edit) + `CLOUDFLARE_ACCOUNT_ID`.
+
+| Co | Custom doména (kanonická) | CF Pages projekt | Backend |
+|---|---|---|---|
+| Web DEV | https://agora.dev.janfabian.cz | `agora-web-dev` | dev Supabase |
+| Web PROD | https://agora.prod.janfabian.cz | `agora-web-prod` | prod Supabase |
+| Admin DEV | https://agora.admin.dev.janfabian.cz | `agora-admin-dev` | dev Supabase |
+| Admin PROD | https://agora.admin.prod.janfabian.cz | `agora-admin-prod` | prod Supabase |
+
+- **Deploy:** `npm run deploy:web:dev|prod`, `npm run deploy:admin:dev|prod`
+  (skripty `scripts/deploy-web.sh` / `deploy-admin.sh`, každý na svůj projekt/main).
+- Legacy `agora-web` projekt (branch main/dev/admin/admin-dev) je nahrazen 4
+  dedikovanými projekty — `*.pages.dev` URL fungují jako fallback.
+
+**Supabase projekty (EU/Frankfurt):**
+- **dev** ref `nzhnpzpjwtjimpirfmud` — https://nzhnpzpjwtjimpirfmud.supabase.co (ACTIVE)
+- **prod** ref `wzkjejkfayqedaxczekg` — https://wzkjejkfayqedaxczekg.supabase.co
+  (free tier → **uspí po ~týdnu nečinnosti**; restore přes Management API / dashboard)
+
+**Mobilní appka (EAS):** backend URL je build-time env `EXPO_PUBLIC_SUPABASE_URL`
+per profil (EAS env: **preview=dev, production=prod**; lokálně `.env`). Změna URL =
+jedno místo (EAS env / `.env`), appka se nemění (`lib/supabase.ts` čte z env).
+- **preview** profil → dev backend (APK k testování), **production** → prod (AAB).
+- On-demand build: GitHub Actions „EAS Build (on-demand)".
+
+**Backend custom doména (agora.api.*.janfabian.cz):** NEnastaveno — Supabase custom
+doména je **placený add-on** (~$10/měs/projekt). Zatím appka míří na `*.supabase.co`
+přes env proměnnou (viz výše). Alternativa zdarma = Cloudflare Worker proxy (složité,
+websockets pro Realtime). Rozhodnout, až bude potřeba abstrahovat od project ref.
+
 ## Architektura MVP (zamčeno v /plan-eng-review 2026-08-19)
 
 Datový tok (async):
